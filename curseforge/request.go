@@ -178,7 +178,6 @@ type modInfo struct {
 	} `json:"links"`
 }
 
-
 func (c *cfApiClient) getModInfo(modID uint32) (modInfo, error) {
 	var infoRes struct {
 		Data modInfo `json:"data"`

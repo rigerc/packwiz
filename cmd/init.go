@@ -29,18 +29,25 @@ var initCmd = &cobra.Command{
 				fmt.Println("Error loading existing pack data:", err)
 				os.Exit(1)
 			}
-			// Autofill values from existing pack.toml
-			viper.Set("init.name", pack.Name)
-			viper.Set("init.author", pack.Author)
-			viper.Set("init.version", pack.Version)
-			viper.Set("init.mc-version", pack.Versions["minecraft"])
+			// Autofill values from existing pack.toml unless explicitly overridden by flags
+			setIfFlagUnchanged := func(key, flagName, value string) {
+				if !cmd.Flags().Changed(flagName) {
+					viper.Set(key, value)
+				}
+			}
+			setIfFlagUnchanged("init.name", "name", pack.Name)
+			setIfFlagUnchanged("init.author", "author", pack.Author)
+			setIfFlagUnchanged("init.version", "version", pack.Version)
+			if !viper.GetBool("init.latest") {
+				setIfFlagUnchanged("init.mc-version", "mc-version", pack.Versions["minecraft"])
+			}
 			if pack.Index.File != "" {
-				viper.Set("init.index-file", pack.Index.File)
+				setIfFlagUnchanged("init.index-file", "index-file", pack.Index.File)
 			}
 			if loader, ok := pack.Versions["modloader"]; ok {
-				viper.Set("init.modloader", loader)
-				if loaderVersion, ok := pack.Versions[loader]; ok {
-					viper.Set("init."+loader+"-version", loaderVersion)
+				setIfFlagUnchanged("init.modloader", "modloader", loader)
+				if loaderVersion, ok := pack.Versions[loader]; ok && !viper.GetBool("init."+loader+"-latest") {
+					setIfFlagUnchanged("init."+loader+"-version", loader+"-version", loaderVersion)
 				}
 			}
 			fmt.Println("Autofilled existing pack data:")

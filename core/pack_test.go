@@ -87,12 +87,34 @@ func TestGetPackName(t *testing.T) {
 		{"empty name falls back to export", Pack{}, "export"},
 		{"name only", Pack{Name: "MyPack"}, "mypack"},
 		{"name plus version", Pack{Name: "MyPack", Version: "1.0"}, "mypack-1.0"},
-		{"version without name still falls back", Pack{Version: "1.0"}, "export-1.0"},
+		{"version without name uses export slug", Pack{Version: "1.0"}, "export-1.0"},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := tc.pack.GetPackName(); got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestGetSlug(t *testing.T) {
+	cases := []struct {
+		name string
+		pack Pack
+		want string
+	}{
+		{"empty", Pack{}, "export"},
+		{"lowercases and hyphenates", Pack{Name: "My Cool Pack"}, "my-cool-pack"},
+		{"strips punctuation", Pack{Name: "My Pack: 1.0!"}, "my-pack-10"},
+		{"collapses repeated whitespace", Pack{Name: "  My   Pack  "}, "my-pack"},
+		{"only punctuation falls back", Pack{Name: "!!!"}, "export"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.pack.GetSlug(); got != tc.want {
 				t.Errorf("got %q, want %q", got, tc.want)
 			}
 		})

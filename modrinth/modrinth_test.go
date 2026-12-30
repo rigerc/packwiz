@@ -196,6 +196,29 @@ func TestCompareLoaderLists(t *testing.T) {
 	}
 }
 
+func TestFilterVersionsByReleaseType(t *testing.T) {
+	versions := []*modrinthApi.Version{
+		{ID: sptr("release"), VersionType: sptr("release")},
+		{ID: sptr("beta"), VersionType: sptr("beta")},
+		{ID: sptr("alpha"), VersionType: sptr("alpha")},
+		{ID: sptr("unknown")},
+	}
+
+	got := filterVersionsByReleaseType(versions, "release")
+	if len(got) != 1 || got[0].ID == nil || *got[0].ID != "release" {
+		t.Fatalf("release filter = %+v, want only the release version", got)
+	}
+
+	got = filterVersionsByReleaseType(versions, "beta")
+	if len(got) != 1 || got[0].ID == nil || *got[0].ID != "beta" {
+		t.Fatalf("beta filter = %+v, want only the beta version", got)
+	}
+
+	if got := filterVersionsByReleaseType(versions, "missing"); len(got) != 0 {
+		t.Fatalf("missing filter = %+v, want empty", got)
+	}
+}
+
 func TestGetProjectTypeFolder(t *testing.T) {
 	// Ensure viper datapack-folder is unset for this test's lifetime;
 	// none of the cases below need it, and a leak from another test

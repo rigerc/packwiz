@@ -35,6 +35,7 @@ require (
 
 require (
 	github.com/jarcoal/httpmock v1.4.2
+	golang.org/x/time v0.14.0
 )
 
 require (
@@ -54,6 +55,6 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-go 1.23.0
+go 1.24.0
 
 toolchain go1.24.6

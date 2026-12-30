@@ -23,6 +23,31 @@ var initCmd = &cobra.Command{
 	Short: "Initialise a packwiz modpack",
 	Args:  cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
+		if viper.GetBool("init.reinit") {
+			pack, err := core.LoadPack()
+			if err != nil {
+				fmt.Println("Error loading existing pack data:", err)
+				os.Exit(1)
+			}
+			// Autofill values from existing pack.toml
+			viper.Set("init.name", pack.Name)
+			viper.Set("init.author", pack.Author)
+			viper.Set("init.version", pack.Version)
+			viper.Set("init.mc-version", pack.Versions["minecraft"])
+			if pack.Index.File != "" {
+				viper.Set("init.index-file", pack.Index.File)
+			}
+			if loader, ok := pack.Versions["modloader"]; ok {
+				viper.Set("init.modloader", loader)
+				if loaderVersion, ok := pack.Versions[loader]; ok {
+					viper.Set("init."+loader+"-version", loaderVersion)
+				}
+			}
+			fmt.Println("Autofilled existing pack data:")
+			fmt.Printf("Name: %s\nAuthor: %s\nVersion: %s\nMinecraft Version: %s\nMod Loader: %s\n",
+				pack.Name, pack.Author, pack.Version, pack.Versions["minecraft"], pack.Versions["modloader"])
+		}
+
 		_, err := os.Stat(viper.GetString("pack-file"))
 		if err == nil && !viper.GetBool("init.reinit") {
 			fmt.Println("Modpack metadata file already exists, use -r to override!")
@@ -32,8 +57,8 @@ var initCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		name, err := cmd.Flags().GetString("name")
-		if err != nil || len(name) == 0 {
+		name := viper.GetString("init.name")
+		if len(name) == 0 {
 			// Get current file directory name
 			wd, err := os.Getwd()
 			directoryName := "."
@@ -49,13 +74,13 @@ var initCmd = &cobra.Command{
 			}
 		}
 
-		author, err := cmd.Flags().GetString("author")
-		if err != nil || len(author) == 0 {
+		author := viper.GetString("init.author")
+		if len(author) == 0 {
 			author = initReadValue("Author: ", "")
 		}
 
-		version, err := cmd.Flags().GetString("version")
-		if err != nil || len(version) == 0 {
+		version := viper.GetString("init.version")
+		if len(version) == 0 {
 			version = initReadValue("Version [1.0.0]: ", "1.0.0")
 		}
 
@@ -195,8 +220,11 @@ func init() {
 	rootCmd.AddCommand(initCmd)
 
 	initCmd.Flags().String("name", "", "The name of the modpack (omit to define interactively)")
+	_ = viper.BindPFlag("init.name", initCmd.Flags().Lookup("name"))
 	initCmd.Flags().String("author", "", "The author of the modpack (omit to define interactively)")
+	_ = viper.BindPFlag("init.author", initCmd.Flags().Lookup("author"))
 	initCmd.Flags().String("version", "", "The version of the modpack (omit to define interactively)")
+	_ = viper.BindPFlag("init.version", initCmd.Flags().Lookup("version"))
 	initCmd.Flags().String("index-file", "index.toml", "The index file to use")
 	_ = viper.BindPFlag("init.index-file", initCmd.Flags().Lookup("index-file"))
 	initCmd.Flags().String("mc-version", "", "The Minecraft version to use (omit to define interactively)")

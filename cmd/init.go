@@ -44,15 +44,20 @@ var initCmd = &cobra.Command{
 			if pack.Index.File != "" {
 				setIfFlagUnchanged("init.index-file", "index-file", pack.Index.File)
 			}
-			if loader, ok := pack.Versions["modloader"]; ok {
-				setIfFlagUnchanged("init.modloader", "modloader", loader)
-				if loaderVersion, ok := pack.Versions[loader]; ok && !viper.GetBool("init."+loader+"-latest") {
-					setIfFlagUnchanged("init."+loader+"-version", loader+"-version", loaderVersion)
+			existingLoader := "none"
+			if loaders := pack.GetLoaders(); len(loaders) > 0 {
+				existingLoader = loaders[0]
+			}
+			setIfFlagUnchanged("init.modloader", "modloader", existingLoader)
+			selectedLoader := viper.GetString("init.modloader")
+			if existingLoader != "none" && existingLoader == selectedLoader {
+				if loaderVersion, ok := pack.Versions[existingLoader]; ok && !viper.GetBool("init."+existingLoader+"-latest") {
+					setIfFlagUnchanged("init."+existingLoader+"-version", existingLoader+"-version", loaderVersion)
 				}
 			}
 			fmt.Println("Autofilled existing pack data:")
 			fmt.Printf("Name: %s\nAuthor: %s\nVersion: %s\nMinecraft Version: %s\nMod Loader: %s\n",
-				pack.Name, pack.Author, pack.Version, pack.Versions["minecraft"], pack.Versions["modloader"])
+				pack.Name, pack.Author, pack.Version, pack.Versions["minecraft"], existingLoader)
 		}
 
 		_, err := os.Stat(viper.GetString("pack-file"))
